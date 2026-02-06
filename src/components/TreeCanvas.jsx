@@ -4,7 +4,7 @@ import TreeEdge from './TreeEdge';
 /**
  * TreeCanvas - SVG canvas for rendering the BST
  */
-export default function TreeCanvas({ nodes, edges, highlightedNodes, newNodeId, rootId }) {
+export default function TreeCanvas({ nodes, edges, highlightedNodes, newNodeId, rootId, currentNodeId }) {
     // Calculate viewBox based on nodes
     const padding = 60;
 
@@ -14,7 +14,8 @@ export default function TreeCanvas({ nodes, edges, highlightedNodes, newNodeId, 
         minX = Math.min(...nodes.map(n => n.x)) - padding;
         maxX = Math.max(...nodes.map(n => n.x)) + padding;
         minY = Math.min(...nodes.map(n => n.y)) - padding;
-        maxY = Math.max(...nodes.map(n => n.y)) + padding;
+        // Add extra padding at bottom to ensure leaves and shadows are fully visible
+        maxY = Math.max(...nodes.map(n => n.y)) + padding + 40;
     }
 
     const width = Math.max(maxX - minX, 600);
@@ -29,19 +30,26 @@ export default function TreeCanvas({ nodes, edges, highlightedNodes, newNodeId, 
             style={{ minHeight: '100%' }}
         >
             {/* Render edges first (behind nodes) */}
-            {edges.map((edge) => (
-                <TreeEdge
-                    key={edge.id}
-                    from={edge.from}
-                    to={edge.to}
-                    isHighlighted={
-                        highlightedNodes.includes(edge.from.id) &&
-                        highlightedNodes.includes(edge.to.id)
-                    }
-                    isNew={edge.to.id === newNodeId}
-                    delay={edge.to.id === newNodeId ? 0.1 : 0}
-                />
-            ))}
+            {edges.map((edge) => {
+                const isHighlighted =
+                    highlightedNodes.includes(edge.from.id) &&
+                    highlightedNodes.includes(edge.to.id);
+
+                // Current edge is the one leading TO the current node
+                const isCurrent = edge.to.id === currentNodeId;
+
+                return (
+                    <TreeEdge
+                        key={edge.id}
+                        from={edge.from}
+                        to={edge.to}
+                        isHighlighted={isHighlighted}
+                        isCurrent={isCurrent}
+                        isNew={edge.to.id === newNodeId}
+                        delay={edge.to.id === newNodeId ? 0.1 : 0}
+                    />
+                );
+            })}
 
             {/* Render nodes */}
             {nodes.map((node) => (
@@ -51,6 +59,7 @@ export default function TreeCanvas({ nodes, edges, highlightedNodes, newNodeId, 
                     isHighlighted={highlightedNodes.includes(node.id)}
                     isNew={node.id === newNodeId}
                     isRoot={node.id === rootId}
+                    hasPointer={node.id === currentNodeId}
                     delay={node.id === newNodeId ? 0.15 : 0}
                 />
             ))}
